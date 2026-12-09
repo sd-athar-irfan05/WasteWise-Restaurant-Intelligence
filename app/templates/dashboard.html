@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block content %}
+{% include '_filters.html' %}
+<div class="row g-3 mb-3">
+{% for k, label in [('revenue','Total Revenue'),('orders','Total Orders'),('waste_kg','Total Food Waste'),('waste_cost','Food Waste Cost'),('waste_pct','Waste Percentage'),('aov','Average Order Value'),('inventory_value','Inventory Value'),('opportunity','Waste Reduction Opportunity')] %}
+<div class="col-6 col-xl-3"><div class="ww-card kpi skeleton" data-k="{{ k }}"><div class="lbl">{{ label }}</div><div class="val">0</div><div class="chg">…</div></div></div>
+{% endfor %}</div>
+<div class="row g-3">
+  <div class="col-lg-8"><div class="ww-card"><div class="card-title">Revenue trend</div><div class="card-sub">Daily revenue (₹)</div><div class="chart-box"><canvas id="c-rev"></canvas></div></div></div>
+  <div class="col-lg-4"><div class="ww-card"><div class="card-title">Sales by category</div><div class="card-sub">Share of revenue</div><div class="chart-box"><canvas id="c-cat"></canvas></div></div></div>
+  <div class="col-lg-8"><div class="ww-card"><div class="card-title">Food waste trend</div><div class="card-sub">Daily waste (kg)</div><div class="chart-box"><canvas id="c-waste"></canvas></div></div></div>
+  <div class="col-lg-4"><div class="ww-card"><div class="card-title">Waste by category</div><div class="card-sub">Share of waste cost</div><div class="chart-box"><canvas id="c-wcat"></canvas></div></div></div>
+  <div class="col-lg-6"><div class="ww-card"><div class="card-title">Top selling items</div><div class="card-sub">By revenue</div><div class="chart-box"><canvas id="c-top"></canvas></div></div></div>
+  <div class="col-lg-6"><div class="ww-card"><div class="card-title">Most wasted items</div><div class="card-sub">By waste cost</div><div class="chart-box"><canvas id="c-wasted"></canvas></div></div></div>
+  <div class="col-lg-6"><div class="ww-card"><div class="card-title">Daily demand pattern</div><div class="card-sub">Average portions sold per weekday</div><div class="chart-box"><canvas id="c-dow"></canvas></div></div></div>
+  <div class="col-lg-6"><div class="ww-card"><div class="card-title">Revenue vs waste cost</div><div class="card-sub">Monthly, ₹ (bars: revenue, line: waste cost)</div><div class="chart-box"><canvas id="c-rvw"></canvas></div></div></div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+let dashboardController;
+let dashboardRequest = 0;
+initFilters(async p => {
+  dashboardController?.abort();
+  dashboardController = new AbortController();
+  const controller = dashboardController;
+  const requestId = ++dashboardRequest;
+  setLoading();
+  let d;
+  try {
+    d = await api("/api/dashboard", p, {signal: controller.signal});
+  } catch (error) {
+    if (error.name !== "AbortError" && requestId === dashboardRequest) setLoading(false);
+    return;
+  }
+  if (requestId !== dashboardRequest) return;
+  const k = d.kpis;
+  setKpi("revenue", k.revenue.value, inr, k.revenue.change); setKpi("orders", k.orders.value, v => num(v, 0), k.orders.change);
+  setKpi("waste_kg", k.waste_kg.value, v => num(v) + " kg", k.waste_kg.change, true); setKpi("waste_cost", k.waste_cost.value, inr, k.waste_cost.change, true);
+  setKpi("waste_pct", k.waste_pct.value, v => num(v) + "%", k.waste_pct.change, true); setKpi("aov", k.aov.value, inr, k.aov.change);
+  setKpi("inventory_value", k.inventory_value.value, inr, null); setKpi("opportunity", k.opportunity.value, inr, k.opportunity.change);
+  draw("c-rev", lineCfg(d.revenue_trend, "Revenue", C.cy, inr, true)); draw("c-waste", lineCfg(d.waste_trend, "Waste", C.am, v => num(v) + " kg", true));
+  draw("c-cat", donutCfg(d.sales_by_category)); draw("c-wcat", donutCfg(d.waste_by_category));
+  draw("c-top", barCfg(d.top_items, "Revenue", C.cy, inr, true)); draw("c-wasted", barCfg(d.wasted_items, "Waste cost", C.rd));
+  draw("c-dow", lineCfg(d.weekday_demand, "Avg portions", C.gr, v => num(v, 0)));
+  const r = d.revenue_vs_waste;
+  draw("c-rvw", {type: "bar", data: {labels: r.labels, datasets: [{label: "Revenue", data: r.revenue, backgroundColor: C.cy, borderRadius: 6, yAxisID: "y"},
+    {type: "line", label: "Waste cost", data: r.waste, borderColor: C.rd, backgroundColor: C.rd, yAxisID: "y1", tension: .3}]},
+    options: {plugins: {tooltip: {callbacks: {label: c => ` ${c.dataset.label}: ${inr(c.parsed.y)}`}}}, scales: {y: {ticks: {callback: inr}}, y1: {position: "right", grid: {display: false}, ticks: {callback: inr}}, x: {grid: {display: false}}}}});
+});
+</script>{% endblock %}

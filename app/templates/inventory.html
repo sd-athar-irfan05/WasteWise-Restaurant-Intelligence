@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="row g-3 mb-3">
+  <div class="col-md-4"><div class="ww-card kpi"><div class="lbl">Inventory value</div><div class="val">₹{{ '{:,.0f}'.format(summary.value) }}</div><div class="chg na">Stock × unit cost</div></div></div>
+  <div class="col-md-4"><div class="ww-card kpi"><div class="lbl">Items tracked</div><div class="val">{{ summary.count }}</div></div></div>
+  <div class="col-md-4"><div class="ww-card kpi"><div class="lbl">Need attention</div><div class="val">{{ summary.attention }}</div><div class="chg na">Low, out of stock or expiring</div></div></div>
+</div>
+<div class="ww-card">
+  <div class="d-flex flex-wrap gap-2 justify-content-between mb-3">
+    <input id="q" class="form-control w-auto" placeholder="Search inventory" aria-label="Search inventory">
+    <div class="d-flex gap-2"><a class="btn-ghost" href="/inventory/export.csv">Download CSV</a><button class="btn-ww" data-bs-toggle="modal" data-bs-target="#itemModal" onclick="editItem()">Add item</button></div></div>
+  <div class="table-wrap"><table class="table table-ww" id="inv"><thead><tr><th>Item</th><th>Category</th><th>Stock</th><th>Unit</th><th>Minimum</th><th>Unit cost</th><th>Expiry</th><th>Status</th><th></th></tr></thead><tbody>
+  {% for r in rows %}{% set i = r.i %}<tr>
+    <td>{{ i.name }}</td><td>{{ i.category }}</td><td>{{ '%g'|format(i.stock) }}</td><td>{{ i.unit }}</td><td>{{ '%g'|format(i.min_stock) }}</td><td>₹{{ '%g'|format(i.unit_cost) }}</td><td>{{ i.expiry_date or '-' }}</td>
+    <td><span class="pill {{ r.cls }}">{{ r.status }}</span></td>
+    <td class="text-nowrap">
+      <button class="btn-ghost btn-sm-ww" data-bs-toggle="modal" data-bs-target="#itemModal" onclick='editItem({{ {"id": i.id, "name": i.name, "category": i.category, "stock": i.stock, "unit": i.unit, "min_stock": i.min_stock, "unit_cost": i.unit_cost, "expiry_date": i.expiry_date|string if i.expiry_date else ""}|tojson }})'>Edit</button>
+      <button class="btn-ghost btn-sm-ww" data-bs-toggle="modal" data-bs-target="#useModal" onclick="useItem({{ i.id }}, {{ i.name|tojson }}, {{ i.unit|tojson }})">Use</button>
+      <form class="d-inline" method="post" action="/inventory/{{ i.id }}/delete" onsubmit="return confirm('Delete {{ i.name }}?')"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><button class="btn-ghost btn-sm-ww text-danger">Delete</button></form></td></tr>
+  {% else %}<tr><td colspan="9" class="empty">No inventory items yet. Add your first item.</td></tr>{% endfor %}
+  </tbody></table></div>
+</div>
+<div class="modal fade" id="itemModal" tabindex="-1"><div class="modal-dialog"><form class="modal-content" method="post" action="/inventory/save">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}"><input type="hidden" name="id" id="m-id">
+  <div class="modal-header"><h5 class="modal-title" id="m-title">Add item</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-body row g-3">
+    <div class="col-8"><label class="form-label">Name</label><input class="form-control" name="name" id="m-name" required maxlength="80"></div>
+    <div class="col-4"><label class="form-label">Unit</label><select class="form-select" name="unit" id="m-unit"><option>kg</option><option>L</option><option>pcs</option></select></div>
+    <div class="col-12"><label class="form-label">Category</label><input class="form-control" name="category" id="m-category" required list="cats"><datalist id="cats">{% for c in ['Produce','Dairy','Meat & Seafood','Grains & Staples','Spices','Beverages'] %}<option value="{{ c }}">{% endfor %}</datalist></div>
+    <div class="col-6"><label class="form-label">Current stock</label><input class="form-control" type="number" step="any" min="0" name="stock" id="m-stock" required></div>
+    <div class="col-6"><label class="form-label">Minimum level</label><input class="form-control" type="number" step="any" min="0" name="min_stock" id="m-min_stock" required></div>
+    <div class="col-6"><label class="form-label">Unit cost (₹)</label><input class="form-control" type="number" step="any" min="0" name="unit_cost" id="m-unit_cost" required></div>
+    <div class="col-6"><label class="form-label">Expiry date</label><input class="form-control" type="date" name="expiry_date" id="m-expiry_date"></div>
+  </div>
+  <div class="modal-footer"><button type="button" class="btn-ghost" data-bs-dismiss="modal">Cancel</button><button class="btn-ww">Save item</button></div></form></div></div>
+<div class="modal fade" id="useModal" tabindex="-1"><div class="modal-dialog modal-sm"><form class="modal-content" method="post" id="useForm">
+  <input type="hidden" name="_csrf" value="{{ csrf_token }}"><div class="modal-header"><h5 class="modal-title" id="u-title">Record usage</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+  <div class="modal-body"><label class="form-label" id="u-label">Quantity used</label><input class="form-control" type="number" step="any" min="0.01" name="quantity" required></div>
+  <div class="modal-footer"><button class="btn-ww">Record usage</button></div></form></div></div>
+{% endblock %}
+{% block scripts %}<script>
+// Keep Bootstrap's fixed modal and backdrop at the document root, outside the
+// animated content stacking context so the backdrop cannot cover the form.
+["itemModal", "useModal"].forEach(id => document.body.appendChild($(id)));
+
+function editItem(d) {
+  d = d || {unit: "kg"}; $("m-title").textContent = d.id ? "Edit item" : "Add item"; $("m-id").value = d.id || "";
+  ["name", "category", "stock", "unit", "min_stock", "unit_cost", "expiry_date"].forEach(k => $("m-" + k).value = d[k] ?? "");
+}
+function useItem(id, name, unit) { $("useForm").action = `/inventory/${id}/consume`; $("u-title").textContent = name; $("u-label").textContent = `Quantity used (${unit})`; }
+$("q").addEventListener("input", e => document.querySelectorAll("#inv tbody tr").forEach(tr => tr.hidden = !tr.textContent.toLowerCase().includes(e.target.value.toLowerCase())));
+</script>{% endblock %}

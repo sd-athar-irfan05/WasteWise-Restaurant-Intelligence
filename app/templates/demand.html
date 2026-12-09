@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block content %}
+{% include '_filters.html' %}
+<div id="empty" class="empty" hidden>No sales in this selection. Widen the date range.</div>
+<div class="row g-3" id="grid">
+  <div class="col-12"><div class="ww-card"><div class="card-title">Daily demand and 7-day forecast</div><div class="card-sub" id="fc-note"></div><div class="chart-box tall"><canvas id="c-daily"></canvas></div></div></div>
+  <div class="col-lg-6"><div class="ww-card"><div class="card-title">Most demanded items</div><div class="card-sub">Portions sold</div><div class="chart-box"><canvas id="c-top"></canvas></div></div></div>
+  <div class="col-lg-6"><div class="ww-card"><div class="card-title">Least demanded items</div><div class="card-sub">Portions sold</div><div class="chart-box"><canvas id="c-low"></canvas></div></div></div>
+  <div class="col-lg-4"><div class="ww-card"><div class="card-title">Weekday vs weekend</div><div class="card-sub">Average portions per day</div><div class="chart-box"><canvas id="c-we"></canvas></div></div></div>
+  <div class="col-lg-4"><div class="ww-card"><div class="card-title">Average by weekday</div><div class="card-sub">Portions per day</div><div class="chart-box"><canvas id="c-dow"></canvas></div></div></div>
+  <div class="col-lg-4"><div class="ww-card"><div class="card-title">Category demand</div><div class="card-sub">Portions sold</div><div class="chart-box"><canvas id="c-cat"></canvas></div></div></div>
+  <div class="col-lg-8"><div class="ww-card"><div class="card-title">Monthly demand</div><div class="card-sub">Portions sold</div><div class="chart-box"><canvas id="c-month"></canvas></div></div></div>
+  <div class="col-lg-4"><div class="ww-card"><div class="card-title">Peak business days</div><div class="card-sub">Highest portions sold</div><table class="table table-ww"><tbody id="peaks"></tbody></table></div></div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+initFilters(async p => {
+  const d = await api("/api/demand", p);
+  $("empty").hidden = !d.empty; $("grid").hidden = !!d.empty; if (d.empty) return;
+  const n = v => num(v, 0), f = d.forecast, last = d.daily.labels.slice(-28), vals = d.daily.values.slice(-28);
+  $("fc-note").textContent = `Forecast (dashed amber) is estimated: ${f.method}. ` + (f.backtest_mape != null ? `Back-test error over the last 14 days: ${f.backtest_mape}% (MAPE).` : "");
+  draw("c-daily", {type: "line", data: {labels: [...last, ...f.labels], datasets: [
+    {label: "Actual", data: [...vals, ...f.labels.map(() => null)], borderColor: C.cy, tension: .3, borderWidth: 2},
+    {label: "Forecast (estimate)", data: [...last.map((_, i) => i === last.length - 1 ? vals[i] : null), ...f.values], borderColor: C.am, borderDash: [6, 4], tension: .3, borderWidth: 2}]},
+    options: {interaction: {mode: "index", intersect: false}, scales: {y: {beginAtZero: true}, x: {grid: {display: false}}}}});
+  draw("c-top", barCfg(d.top, "Portions", C.cy, n, true)); draw("c-low", barCfg(d.low, "Portions", C.am, n, true));
+  draw("c-we", barCfg({labels: ["Weekday", "Weekend"], values: [d.weekend_split.weekday, d.weekend_split.weekend]}, "Avg portions/day", C.gr, n));
+  draw("c-dow", lineCfg(d.weekday, "Avg portions", C.gr, n)); draw("c-cat", donutCfg(d.by_category, n)); draw("c-month", barCfg(d.monthly, "Portions", C.cy, n));
+  $("peaks").innerHTML = d.peak_days.map(x => `<tr><td>${x.date}</td><td class="text-end">${x.portions.toLocaleString("en-IN")}</td></tr>`).join("");
+});
+</script>{% endblock %}

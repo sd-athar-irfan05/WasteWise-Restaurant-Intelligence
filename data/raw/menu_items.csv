@@ -1,0 +1,25 @@
+id,name,category,price,food_cost,portion_kg
+1,Paneer Tikka,Starters,280,95,0.2
+2,Veg Spring Rolls,Starters,180,55,0.15
+3,Chicken 65,Starters,260,90,0.2
+4,Tomato Soup,Starters,120,30,0.25
+5,Butter Chicken,Main Course,360,130,0.35
+6,Paneer Butter Masala,Main Course,320,105,0.3
+7,Dal Makhani,Main Course,240,60,0.3
+8,Veg Biryani,Main Course,260,70,0.4
+9,Chicken Biryani,Main Course,340,115,0.45
+10,Mutton Rogan Josh,Main Course,480,210,0.35
+11,Mixed Veg Curry,Main Course,220,55,0.3
+12,Fish Curry,Main Course,420,170,0.35
+13,Butter Naan,Breads & Rice,60,14,0.08
+14,Tandoori Roti,Breads & Rice,30,7,0.06
+15,Jeera Rice,Breads & Rice,140,28,0.25
+16,Garlic Naan,Breads & Rice,75,17,0.08
+17,Gulab Jamun,Desserts,110,28,0.12
+18,Rasmalai,Desserts,140,42,0.15
+19,Brownie with Ice Cream,Desserts,190,60,0.2
+20,Masala Chai,Beverages,50,10,0.15
+21,Fresh Lime Soda,Beverages,80,16,0.3
+22,Mango Lassi,Beverages,130,36,0.3
+23,Cold Coffee,Beverages,150,38,0.3
+24,Buttermilk,Beverages,60,12,0.25

@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block content %}
+{% include '_filters.html' %}
+<div class="row g-3 mb-3">
+{% for k, label in [('waste_kg','Total Food Wasted'),('waste_cost','Financial Loss'),('waste_pct','Waste Percentage')] %}
+<div class="col-md-4"><div class="ww-card kpi skeleton" data-k="{{ k }}"><div class="lbl">{{ label }}</div><div class="val">0</div><div class="chg na">Selected period</div></div></div>{% endfor %}</div>
+<div class="row g-3 mb-3">
+  <div class="col-lg-8"><div class="ww-card"><div class="card-title">Waste trend</div><div class="card-sub">Kilograms wasted per day</div><div class="chart-box"><canvas id="c-trend"></canvas></div></div></div>
+  <div class="col-lg-4"><div class="ww-card"><div class="card-title">Reasons for wastage</div><div class="card-sub">Share of waste cost</div><div class="chart-box"><canvas id="c-reason"></canvas></div></div></div>
+  <div class="col-lg-6"><div class="ww-card"><div class="card-title">Most wasted items</div><div class="card-sub">Financial impact (₹)</div><div class="chart-box"><canvas id="c-items"></canvas></div></div></div>
+  <div class="col-lg-6"><div class="ww-card"><div class="card-title">Waste cost by category</div><div class="card-sub">₹</div><div class="chart-box"><canvas id="c-cat"></canvas></div></div></div>
+</div>
+<div class="ww-card">
+  <div class="d-flex flex-wrap gap-2 justify-content-between mb-3">
+    <input id="q" class="form-control w-auto" placeholder="Search item, category or reason" aria-label="Search waste records">
+    <div class="d-flex gap-2"><select id="reason" class="form-select w-auto"><option value="">All reasons</option>{% for r in ['Overproduction','Expired Food','Spoilage','Preparation Errors','Customer Leftovers'] %}<option>{{ r }}</option>{% endfor %}</select>
+    <a id="export" class="btn-ghost" href="#">Download CSV</a></div></div>
+  <div class="table-wrap"><table class="table table-ww"><thead><tr>
+    {% for k, l in [('date','Date'),('item','Food item'),('category','Category'),('quantity','Quantity wasted'),('','Unit'),('reason','Waste reason'),('cost','Estimated cost')] %}<th {% if k %}class="sortable" data-sort="{{ k }}"{% endif %}>{{ l }}</th>{% endfor %}
+  </tr></thead><tbody id="rows"></tbody></table></div>
+  <div class="pagination-ww"><span id="pg-info"></span><div class="d-flex gap-2"><button class="btn-ghost btn-sm-ww" id="prev">Previous</button><button class="btn-ghost btn-sm-ww" id="next">Next</button></div></div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+let st = {page: 1, sort: "date", dir: "desc"}, pages = 1, timer;
+const load = async p => {
+  setLoading(); p = p || currentParams();
+  ["q", "reason"].forEach(k => $(k).value && p.set(k, $(k).value)); p.set("page", st.page); p.set("sort", st.sort); p.set("dir", st.dir);
+  const d = await api("/api/waste", p); pages = d.pages;
+  setKpi("waste_kg", d.kpis.waste_kg, v => num(v) + " kg", null); setKpi("waste_cost", d.kpis.waste_cost, inr, null); setKpi("waste_pct", d.kpis.waste_pct, v => num(v, 2) + "%", null);
+  draw("c-trend", lineCfg(d.trend, "Waste", C.am, v => num(v) + " kg", true)); draw("c-reason", donutCfg(d.by_reason));
+  draw("c-items", barCfg(d.items, "Waste cost", C.rd, inr, true)); draw("c-cat", barCfg(d.by_category, "Waste cost", C.am));
+  $("rows").innerHTML = d.rows.length ? d.rows.map(r => `<tr><td>${r.date}</td><td>${r.item}</td><td>${r.category}</td><td>${num(r.quantity, 2)}</td><td>${r.unit}</td><td><span class="pill info">${r.reason}</span></td><td>${inr(r.cost)}</td></tr>`).join("")
+    : '<tr><td colspan="7" class="empty">No waste records match these filters. Widen the date range or clear the search.</td></tr>';
+  $("pg-info").textContent = `${d.total.toLocaleString("en-IN")} records · page ${d.page} of ${d.pages}`;
+  $("export").href = "/waste/export.csv?" + p.toString();
+};
+const reload = () => { st.page = 1; load(); };
+initFilters(p => { st.page = 1; load(p); });
+$("q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(reload, 300); }); $("reason").addEventListener("change", reload);
+$("prev").addEventListener("click", () => { if (st.page > 1) { st.page--; load(); } }); $("next").addEventListener("click", () => { if (st.page < pages) { st.page++; load(); } });
+document.querySelectorAll("th.sortable").forEach(th => th.addEventListener("click", () => { st.dir = st.sort === th.dataset.sort && st.dir === "desc" ? "asc" : "desc"; st.sort = th.dataset.sort; reload(); }));
+</script>{% endblock %}

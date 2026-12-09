@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block content %}
+{% include '_filters.html' %}
+<div class="row g-3 mb-3 no-print">
+{% for k, l, d in [('sales','Sales report','Every order line in the period'),('waste','Food waste report','Every waste record in the period'),('monthly','Monthly performance','Revenue, orders, waste and waste cost % by month')] %}
+<div class="col-md-4"><div class="ww-card"><div class="card-title">{{ l }}</div><div class="card-sub">{{ d }}</div><a class="btn-ghost d-inline-block csv" data-kind="{{ k }}" href="/reports/{{ k }}.csv">Download CSV</a></div></div>{% endfor %}
+<div class="col-12"><div class="ww-card d-flex flex-wrap gap-2 justify-content-between align-items-center"><div><div class="card-title">Inventory report</div><div class="card-sub mb-0">Current stock, value and status</div></div>
+  <div class="d-flex gap-2"><a class="btn-ghost" href="/inventory/export.csv">Download CSV</a><button class="btn-ww" onclick="print()">Print report</button></div></div></div>
+</div>
+<div class="ww-card" id="monthly-card"><div class="card-title">Monthly performance: {{ start }} to {{ end }}</div><div class="card-sub">Synthetic data. Waste cost % = waste cost ÷ revenue.</div>
+<div class="table-wrap"><table class="table table-ww"><thead><tr><th>Month</th><th>Revenue</th><th>Orders</th><th>Avg order</th><th>Waste (kg)</th><th>Waste cost</th><th>Waste cost % of revenue</th></tr></thead><tbody>
+{% for m in monthly %}<tr><td>{{ m.month }}</td><td>₹{{ '{:,.0f}'.format(m.revenue) }}</td><td>{{ '{:,.0f}'.format(m.orders) }}</td><td>₹{{ '{:,.0f}'.format(m.aov) }}</td><td>{{ '{:,.1f}'.format(m.waste_kg) }}</td><td>₹{{ '{:,.0f}'.format(m.waste_cost) }}</td><td>{{ '%.2f'|format(m.waste_cost_pct_of_revenue) }}%</td></tr>
+{% else %}<tr><td colspan="7" class="empty">No data in this range.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}
+{% block scripts %}<script>
+const refresh = async p => {
+  document.querySelectorAll(".csv").forEach(a => a.href = `/reports/${a.dataset.kind}.csv?` + p.toString());
+  const html = await (await fetch("/reports?" + p.toString())).text();
+  $("monthly-card").innerHTML = new DOMParser().parseFromString(html, "text/html").getElementById("monthly-card").innerHTML;
+};
+initFilters(refresh);
+</script>{% endblock %}

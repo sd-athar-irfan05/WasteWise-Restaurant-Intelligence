@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block content %}
+{% include '_filters.html' %}
+<p class="muted">Generated from rule-based checks on waste, inventory and sales data for the selected period. Thresholds are listed in docs/formulas.md.</p>
+<div class="row g-3" id="recs"></div>
+{% endblock %}
+{% block scripts %}<script>
+initFilters(async p => {
+  const recs = await api("/api/recommendations", p), cls = {High: "bad", Medium: "warn", Low: "info"};
+  $("recs").innerHTML = recs.length ? recs.map(r => `<div class="col-lg-6"><div class="ww-card rec ${r.priority}"><div class="d-flex justify-content-between gap-2"><div class="card-title">${r.title}</div><span class="pill ${cls[r.priority]}">${r.priority}</span></div>
+    <p class="mb-2">${r.explanation}</p><p class="muted small mb-2"><b>Data:</b> ${r.data}</p><p class="mb-0"><b>Suggested action:</b> ${r.action}</p></div></div>`).join("")
+    : '<div class="empty">No recommendations triggered for this selection.</div>';
+});
+</script>{% endblock %}

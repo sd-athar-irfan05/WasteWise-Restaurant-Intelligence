@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% block title %}Create account{% endblock %}
+{% block body %}<div class="auth"><div class="auth-card enter">
+<div class="brand justify-content-center" style="font-size:1.6rem">{% with id='a' %}{% include '_logo.html' %}{% endwith %}<span>Waste<b>Wise</b></span></div>
+<p class="muted text-center mb-4">Smarter Kitchens. Less Waste. Better Profits.</p>
+<form method="post"><input type="hidden" name="_csrf" value="{{ csrf_token }}"><div class="mb-3"><label class="form-label" for="name">Name</label><input class="form-control" id="name" name="name" required maxlength="80" autofocus></div><div class="mb-3"><label class="form-label" for="email">Email</label><input class="form-control" id="email" name="email" type="email" required></div><div class="mb-3"><label class="form-label" for="password">Password (8+ characters)</label><input class="form-control" id="password" name="password" type="password" minlength="8" required></div>
+<button class="btn-ww w-100">Create account</button></form>
+<p class="text-center mt-3 mb-0 muted">Already registered? <a href="/login">Sign in</a></p>
+</div></div>{% endblock %}

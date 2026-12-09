@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block content %}
+{% include '_filters.html' %}
+<div class="row g-3 mb-3">
+{% for k, label in [('total','Total Sales'),('orders','Total Orders'),('aov','Average Order Value')] %}
+<div class="col-md-4"><div class="ww-card kpi skeleton" data-k="{{ k }}"><div class="lbl">{{ label }}</div><div class="val">0</div><div class="chg na">Selected period</div></div></div>{% endfor %}</div>
+<div class="row g-3">
+  <div class="col-12"><div class="ww-card"><div class="d-flex justify-content-between flex-wrap gap-2"><div><div class="card-title">Sales trend</div><div class="card-sub">Revenue (₹)</div></div>
+    <select id="grain" class="form-select form-select-sm w-auto"><option value="D">Daily</option><option value="W">Weekly</option><option value="M">Monthly</option></select></div><div class="chart-box tall"><canvas id="c-trend"></canvas></div></div></div>
+  <div class="col-lg-4"><div class="ww-card"><div class="card-title">Revenue by category</div><div class="card-sub">Share of sales</div><div class="chart-box"><canvas id="c-cat"></canvas></div></div></div>
+  <div class="col-lg-8"><div class="ww-card"><div class="card-title">Top selling items</div><div class="card-sub">By revenue</div><div class="chart-box"><canvas id="c-top"></canvas></div></div></div>
+  <div class="col-12"><div class="ww-card"><div class="card-title">Lowest performing items</div><div class="card-sub">Candidates to review, by revenue</div><div class="chart-box"><canvas id="c-low"></canvas></div></div></div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+const load = async p => {
+  setLoading(); p.set("grain", $("grain").value);
+  const d = await api("/api/sales", p);
+  setKpi("total", d.total, inr, null); setKpi("orders", d.orders, v => num(v, 0), null); setKpi("aov", d.aov, inr, null);
+  draw("c-trend", lineCfg(d.trend, "Revenue", C.cy, inr, true)); draw("c-cat", donutCfg(d.by_category));
+  draw("c-top", barCfg(d.top, "Revenue", C.cy, inr, true)); draw("c-low", barCfg(d.low, "Revenue", C.am));
+};
+initFilters(load); $("grain").addEventListener("change", () => load(currentParams()));
+</script>{% endblock %}

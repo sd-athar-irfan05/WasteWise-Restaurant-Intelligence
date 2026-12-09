@@ -1,0 +1,27 @@
+id,name,category,stock,unit,min_stock,unit_cost,expiry_date
+1,Tomatoes,Produce,14.0,kg,10,40,2026-12-12
+2,Onions,Produce,60.0,kg,40,32,2026-12-28
+3,Spinach,Produce,3.0,kg,6,50,2026-12-10
+4,Capsicum,Produce,9.0,kg,8,70,2026-12-13
+5,Green Chilli,Produce,2.0,kg,3,90,2026-12-14
+6,Coriander,Produce,1.5,kg,2,120,2026-12-11
+7,Lemons,Produce,8.0,kg,10,110,2026-12-17
+8,Paneer,Dairy,18.0,kg,12,320,2026-12-14
+9,Milk,Dairy,40.0,L,30,58,2026-12-12
+10,Curd,Dairy,22.0,kg,15,80,2026-12-13
+11,Butter,Dairy,12.0,kg,8,480,2027-02-06
+12,Cream,Dairy,6.0,L,5,220,2026-12-13
+13,Chicken,Meat & Seafood,35.0,kg,25,210,2026-12-11
+14,Mutton,Meat & Seafood,12.0,kg,8,720,2026-12-11
+15,Fish,Meat & Seafood,0.0,kg,6,480,2026-12-10
+16,Basmati Rice,Grains & Staples,120.0,kg,80,110,2027-08-05
+17,Wheat Flour,Grains & Staples,90.0,kg,60,42,2027-05-07
+18,Urad Dal,Grains & Staples,30.0,kg,20,125,2027-10-04
+19,Sugar,Grains & Staples,40.0,kg,25,44,2028-01-12
+20,Cooking Oil,Grains & Staples,70.0,L,50,135,2027-06-26
+21,Garam Masala,Spices,4.0,kg,3,600,2027-06-06
+22,Turmeric Powder,Spices,5.0,kg,3,220,2027-08-15
+23,Red Chilli Powder,Spices,2.0,kg,3,340,2027-06-26
+24,Tea Leaves,Beverages,10.0,kg,6,480,2027-10-04
+25,Coffee Powder,Beverages,4.0,kg,3,950,2027-08-15
+26,Mango Pulp,Beverages,15.0,kg,10,190,2027-03-08
