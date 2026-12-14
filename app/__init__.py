@@ -11,7 +11,8 @@ def create_app(overrides=None):
     app.config.from_object("config.Config")
     if overrides:
         app.config.update(overrides)
-    os.makedirs(os.path.join(app.root_path, "..", "instance"), exist_ok=True)
+    if app.config.get("SQLALCHEMY_DATABASE_URI", "").startswith("sqlite:"):
+        os.makedirs(os.path.join(app.root_path, "..", "instance"), exist_ok=True)
     db.init_app(app)
 
     from .routes import auth, dashboard, sales, waste, inventory, demand, reports
